@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Amazon Delivery Merge Sort Benchmark — S1IF-13-05</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Sticky Top Bar -->
+  <header class="sticky top-0 z-30 bg-white border-b border-[#E2E8F0] h-[60px]">
+    <div class="max-w-[1480px] mx-auto h-full px-4 lg:px-6 flex items-center justify-between gap-4">
+      <!-- Left Identity -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-8 h-8 rounded-[6px] border border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-center shrink-0">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0F172A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 6h16M4 12h10M4 18h6" />
+            <path d="M18 14v6m0 0l-2.5-2.5M18 20l2.5-2.5" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-[14.5px] font-semibold text-[#0F172A] heading-tight truncate">
+              Amazon Delivery Logistics Benchmark
+            </h1>
+            <span class="hidden sm:inline-block text-[11px] font-medium text-[#64748B] border border-[#E2E8F0] bg-[#F8FAFC] px-1.5 py-0.5 rounded mono-num">
+              Θ(n log n)
+            </span>
+          </div>
+          <p class="text-[12px] text-[#64748B] truncate">
+            Merge Sort · Bottom-Up Iteratif vs Top-Down Rekursif
+          </p>
+        </div>
+      </div>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <!-- Dataset Audit Status Popover Trigger -->
+        <div class="relative" id="datasetPopoverWrap">
+          <button type="button" id="btnDatasetAudit" class="btn-outline" title="Lihat ringkasan audit kualitas data">
+            <span id="datasetStatusDot" class="w-2 h-2 rounded-full bg-[#15803D] inline-block"></span>
+            <span id="headerDatasetLabel" class="mono-num text-[12px] text-[#0F172A]">Memuat dataset...</span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 9l6 6 6-6" />
+            </svg>
+          </button>
+
+          <!-- Audit Popover -->
+          <div id="datasetPopover" class="popover-panel hidden p-4">
+            <div class="flex items-center justify-between pb-2.5 mb-3 border-b border-[#E2E8F0]">
+              <span class="micro-label">Audit Kualitas Data CSV</span>
+              <span id="auditSourceBadge" class="badge-valid mono-num">Lokal CSV</span>
+            </div>
+            <dl class="space-y-2 text-[12.5px]">
+              <div class="flex justify-between">
+                <dt class="text-[#475569]">Sumber File</dt>
+                <dd id="popSource" class="mono-num font-medium text-[#0F172A]">Dataset/amazon_delivery.csv</dd>
+              </div>
+              <div class="flex justify-between">
+                <dt class="text-[#475569]">Total Baris Mentah</dt>
+                <dd id="popRawRows" class="mono-num font-medium text-[#0F172A]">-</dd>
+              </div>
+              <div class="flex justify-between">
+                <dt class="text-[#475569]">Disaring (Koordinat Nol / Invalid)</dt>
+                <dd id="popFilteredRows" class="mono-num text-[#475569]">-</dd>
+              </div>
+              <div class="flex justify-between">
+                <dt class="text-[#475569]">Koreksi Koordinat Negatif (Abs)</dt>
+                <dd id="popCorrectedRows" class="mono-num text-[#475569]">-</dd>
+              </div>
+              <div class="flex justify-between pt-2 border-t border-[#F1F5F9]">
+                <dt class="font-semibold text-[#0F172A]">Baris Valid Siap Uji</dt>
+                <dd id="popValidRows" class="mono-num font-semibold text-[#15803D]">-</dd>
+              </div>
+              <div class="flex justify-between text-[11.5px] pt-1">
+                <dt class="text-[#64748B]">Rentang Delivery_Time</dt>
+                <dd id="popTimeRange" class="mono-num text-[#475569]">-</dd>
+              </div>
+              <div class="flex justify-between text-[11.5px]">
+                <dt class="text-[#64748B]">Rentang Distance_km</dt>
+                <dd id="popDistRange" class="mono-num text-[#475569]">-</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+
+        <!-- Upload CSV Button -->
+        <input type="file" id="csvFileInput" accept=".csv" class="hidden" />
+        <button type="button" id="btnUploadCSV" class="btn-outline" title="Unggah dan ganti Dataset/amazon_delivery.csv">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+          <span>Ganti CSV</span>
+        </button>
+
+        <!-- Team Info Modal Button -->
+        <button type="button" id="btnTeamInfo" class="btn-outline">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9" />
+            <line x1="12" y1="16" x2="12" y2="12" />
+            <line x1="12" y1="8" x2="12.01" y2="8" />
+          </svg>
+          <span class="hidden md:inline">S1IF-13-05 ·</span>
+          <span>Info Kelompok</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Upload / Action Notification Banner (Subtle Editorial Bar) -->
+  <div id="toastBanner" class="hidden bg-white border-b border-[#E2E8F0]">
+    <div class="max-w-[1480px] mx-auto px-6 py-2 flex items-center justify-between text-[12.5px]">
+      <span id="toastMessage" class="text-[#0F172A] font-medium"></span>
+      <button type="button" id="btnCloseToast" class="text-[#64748B] hover:text-[#0F172A] text-[12px]">Tutup</button>
+    </div>
+  </div>
+
+  <!-- Main Workspace Split Layout -->
+  <main class="workspace-shell">
+    <!-- Left Sidebar: Experiment Control Instrument -->
+    <aside class="surface-card sidebar-sticky p-4 space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
+        <span class="micro-label">Panel Instrumen Uji</span>
+        <span id="runtimeGoBadge" class="text-[11px] text-[#64748B] mono-num">Go Engine</span>
+      </div>
+
+      <!-- 1. Algorithm Variant -->
+      <div class="space-y-1.5">
+        <label class="micro-label block">Algoritma Pengurutan</label>
+        <div class="seg-group grid-cols-3" id="segAlgorithm">
+          <button type="button" class="seg-btn active" data-val="both">Keduanya</button>
+          <button type="button" class="seg-btn" data-val="iterative">Iteratif</button>
+          <button type="button" class="seg-btn" data-val="recursive">Rekursif</button>
+        </div>
+      </div>
+
+      <!-- 2. Sort Key Criterion -->
+      <div class="space-y-1.5">
+        <label class="micro-label block">Kriteria Pengurutan (Key)</label>
+        <div class="seg-group grid-cols-2" id="segSortBy">
+          <button type="button" class="seg-btn active" data-val="delivery_time">Delivery_Time</button>
+          <button type="button" class="seg-btn" data-val="distance_km">Distance_km</button>
+        </div>
+        <p id="sortByHint" class="text-[11.5px] text-[#64748B]">
+          Mengurutkan durasi pengiriman paket (satuan menit).
+        </p>
+      </div>
+
+      <!-- 3. Experiment Mode -->
+      <div class="space-y-1.5">
+        <label class="micro-label block">Mode Pengujian</label>
+        <div class="seg-group grid-cols-2" id="segMode">
+          <button type="button" class="seg-btn active" data-val="batch">Batch Benchmark</button>
+          <button type="button" class="seg-btn" data-val="single">Single Run</button>
+        </div>
+      </div>
+
+      <!-- 4. Scenario -->
+      <div class="space-y-1.5">
+        <label class="micro-label block">Skenario Distribusi Input</label>
+        <div class="seg-group grid-cols-4" id="segScenario">
+          <button type="button" class="seg-btn active" data-val="all">Semua</button>
+          <button type="button" class="seg-btn" data-val="best">Best</button>
+          <button type="button" class="seg-btn" data-val="average">Avg</button>
+          <button type="button" class="seg-btn" data-val="worst">Worst</button>
+        </div>
+        <p id="scenarioHint" class="text-[11.5px] text-[#64748B] leading-relaxed">
+          Menguji Best (terurut), Average (acak alami CSV), dan Worst Case (anti-merge rekursif).
+        </p>
+      </div>
+
+      <!-- 5A. Batch Sizes Input -->
+      <div id="batchSizeSection" class="space-y-2">
+        <div class="flex items-center justify-between">
+          <label for="batchSizesInput" class="micro-label">Daftar Ukuran Input (n)</label>
+          <span class="text-[11px] text-[#64748B] mono-num" id="batchCountLabel">10 titik</span>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" id="btnPresetStandard" class="btn-chip active text-left">
+            <span class="block font-semibold text-[#0F172A]">Preset Standar</span>
+            <span class="block text-[10.5px] text-[#64748B] mono-num">10 .. 40.000</span>
+          </button>
+          <button type="button" id="btnPresetPow2" class="btn-chip text-left">
+            <span class="block font-semibold text-[#0F172A]">Preset n = 2^k</span>
+            <span class="block text-[10.5px] text-[#64748B] mono-num">16 .. 32.768</span>
+          </button>
+        </div>
+        <textarea
+          id="batchSizesInput"
+          rows="2"
+          class="input-mono mono-num resize-none"
+          spellcheck="false"
+        >10, 50, 100, 500, 1000, 2500, 5000, 10000, 20000, 40000</textarea>
+      </div>
+
+      <!-- 5B. Single Run Size Input -->
+      <div id="singleSizeSection" class="space-y-2 hidden">
+        <div class="flex items-center justify-between">
+          <label for="singleSizeInput" class="micro-label">Ukuran Input Tunggal (n)</label>
+          <span class="text-[11px] text-[#64748B] mono-num">Bebas (1 - 200.000)</span>
+        </div>
+        <input
+          type="number"
+          id="singleSizeInput"
+          min="1"
+          max="200000"
+          value="10000"
+          class="input-mono mono-num"
+        />
+        <div class="flex flex-wrap gap-1.5" id="singleQuickChips">
+          <button type="button" class="btn-chip mono-num" data-n="256">256</button>
+          <button type="button" class="btn-chip mono-num" data-n="1024">1.024</button>
+          <button type="button" class="btn-chip mono-num" data-n="5000">5.000</button>
+          <button type="button" class="btn-chip mono-num active" data-n="10000">10.000</button>
+          <button type="button" class="btn-chip mono-num" data-n="40234">40.234</button>
+        </div>
+      </div>
+
+      <!-- Primary Run Action + Live Progress -->
+      <div class="pt-1 space-y-2.5">
+        <button type="button" id="btnRunExperiment" class="btn-primary">
+          <svg id="runIconPlay" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="5 3 19 12 5 21 5 3" />
+          </svg>
+          <span id="btnRunText">Jalankan Eksperimen</span>
+        </button>
+
+        <div id="progressContainer" class="hidden space-y-1.5">
+          <div class="progress-track">
+            <div id="progressBarFill" class="progress-fill"></div>
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-[#475569] mono-num">
+            <span id="progressStatusText">Menyiapkan slice data...</span>
+            <span id="progressStepCounter">0/0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Compact Dataset Quality Audit Summary Panel -->
+      <div class="pt-3 border-t border-[#E2E8F0] space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="micro-label">Status Audit Dataset</span>
+          <span id="sidebarAuditTag" class="text-[11px] font-medium text-[#15803D] mono-num">Siap Uji</span>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5 text-center">
+          <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded p-2">
+            <div class="text-[10.5px] text-[#64748B]">Mentah</div>
+            <div id="sideRawRows" class="text-[12.5px] font-semibold text-[#0F172A] mono-num mt-0.5">-</div>
+          </div>
+          <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded p-2">
+            <div class="text-[10.5px] text-[#64748B]">Disaring</div>
+            <div id="sideFilteredRows" class="text-[12.5px] font-semibold text-[#475569] mono-num mt-0.5">-</div>
+          </div>
+          <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded p-2">
+            <div class="text-[10.5px] text-[#64748B]">Valid</div>
+            <div id="sideValidRows" class="text-[12.5px] font-semibold text-[#15803D] mono-num mt-0.5">-</div>
+          </div>
+        </div>
+        <p class="text-[11px] text-[#64748B] leading-snug">
+          Protokol 2-fase: Pure Timing (<span class="mono-num">runtime.GC()</span> + warm-up 1x) terpisah dari pass instrumentasi <span class="mono-num">C(n)</span>.
+        </p>
+      </div>
+    </aside>
+
+    <!-- Right Analytical Canvas -->
+    <section class="space-y-5 min-w-0">
+      <!-- Top Row: 4 KPI Summary Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <!-- KPI 1: Speedup -->
+        <div class="surface-card p-4">
+          <div class="flex items-start justify-between gap-2">
+            <span class="micro-label">Rata-rata Speedup</span>
+            <span class="text-[11px] text-[#64748B] mono-num whitespace-nowrap shrink-0">T_rek / T_iter</span>
+          </div>
+          <div id="kpiSpeedupValue" class="text-[24px] font-semibold text-[#0F172A] mono-num mt-2 heading-tight">
+            —
+          </div>
+          <p id="kpiSpeedupSub" class="text-[12px] text-[#475569] mt-1 truncate">
+            Menunggu data eksperimen
+          </p>
+        </div>
+
+        <!-- KPI 2: Fastest Time at Max n -->
+        <div class="surface-card p-4">
+          <div class="flex items-start justify-between gap-2">
+            <span class="micro-label">Waktu Tercepat (n Maks)</span>
+            <span id="kpiMaxNBadge" class="text-[11px] text-[#64748B] mono-num whitespace-nowrap shrink-0">n = —</span>
+          </div>
+          <div id="kpiFastestValue" class="text-[24px] font-semibold text-[#0F172A] mono-num mt-2 heading-tight">
+            —
+          </div>
+          <p id="kpiFastestSub" class="text-[12px] text-[#475569] mt-1 truncate">
+            Durasi pure timing rata-rata
+          </p>
+        </div>
+
+        <!-- KPI 3: C(n) Empirical vs Theory -->
+        <div class="surface-card p-4">
+          <div class="flex items-start justify-between gap-2">
+            <span class="micro-label">Kesesuaian C(n) vs Teori</span>
+            <span class="text-[11px] text-[#64748B] mono-num whitespace-nowrap shrink-0">Θ(n log n)</span>
+          </div>
+          <div id="kpiAccuracyValue" class="text-[24px] font-semibold text-[#0F172A] mono-num mt-2 heading-tight">
+            —
+          </div>
+          <p id="kpiAccuracySub" class="text-[12px] text-[#475569] mt-1 truncate">
+            Akurasi operasi perbandingan kunci
+          </p>
+        </div>
+
+        <!-- KPI 4: Output Validation & Call Stack -->
+        <div class="surface-card p-4">
+          <div class="flex items-start justify-between gap-2">
+            <span class="micro-label">Validasi & Call Stack</span>
+            <span id="kpiMatchBadge" class="badge-valid whitespace-nowrap shrink-0">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+              <span>Match</span>
+            </span>
+          </div>
+          <div id="kpiStackValue" class="text-[24px] font-semibold text-[#0F172A] mono-num mt-2 heading-tight">
+            1 vs —
+          </div>
+          <p id="kpiStackSub" class="text-[12px] text-[#475569] mt-1 truncate">
+            Kedalaman stack Iteratif vs Rekursif
+          </p>
+        </div>
+      </div>
+
+      <!-- Underline Navigation Tabs -->
+      <div class="surface-card px-5 pt-1">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <nav class="tab-bar" id="mainTabBar" aria-label="Navigasi Analitik">
+            <button type="button" class="tab-trigger active" data-tab="charts">Visualisasi Grafik</button>
+            <button type="button" class="tab-trigger" data-tab="table">Tabel Perbandingan</button>
+            <button type="button" class="tab-trigger" data-tab="preview">Preview Hasil Sort</button>
+            <button type="button" class="tab-trigger" data-tab="code">Pseudocode & Kompleksitas</button>
+          </nav>
+          <div id="lastRunMeta" class="text-[11.5px] text-[#64748B] mono-num py-2">
+            Siap menjalankan benchmark
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 1: VISUALISASI GRAFIK -->
+      <div id="tabPanel-charts" class="space-y-5">
+        <!-- Chart 1: Main Running Time Iterative vs Recursive -->
+        <article class="surface-card p-5">
+          <div class="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-[#E2E8F0]">
+            <div>
+              <h2 class="text-[15.5px] font-semibold text-[#0F172A] heading-tight">
+                Perbandingan Running Time: Merge Sort Iteratif vs Rekursif
+              </h2>
+              <p id="chart1Subtitle" class="text-[12.5px] text-[#64748B] mt-0.5">
+                Waktu eksekusi murni terhadap ukuran input n pada dataset Amazon Delivery
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <!-- Scenario Selector for Chart 1 -->
+              <div class="inline-seg" id="chart1ScenarioSeg">
+                <button type="button" data-val="average" class="active">Average</button>
+                <button type="button" data-val="best">Best</button>
+                <button type="button" data-val="worst">Worst</button>
+              </div>
+              <!-- Unit Selector -->
+              <div class="inline-seg" id="chart1UnitSeg">
+                <button type="button" data-val="us" class="active">µs</button>
+                <button type="button" data-val="ms">ms</button>
+              </div>
+              <!-- Linear / Log Toggle -->
+              <div class="inline-seg" id="chart1ScaleSeg">
+                <button type="button" data-val="linear" class="active">Skala Linear</button>
+                <button type="button" data-val="logarithmic">Skala Logaritmik</button>
+              </div>
+              <!-- HD PNG Download -->
+              <button type="button" id="btnExportChart1" class="btn-outline">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                <span>Unduh PNG (HD)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Editorial Series Legend -->
+          <div class="flex flex-wrap items-center gap-5 pt-3.5 pb-2 text-[12px] text-[#475569]">
+            <div class="flex items-center gap-2">
+              <span class="legend-swatch-iter"></span>
+              <span class="font-medium text-[#0F172A]">Merge Sort Iteratif (Bottom-Up)</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="legend-swatch-rec"></span>
+              <span class="font-medium text-[#0F172A]">Merge Sort Rekursif (Top-Down)</span>
+            </div>
+          </div>
+
+          <div class="relative h-[350px] w-full">
+            <canvas id="canvasRuntimeMain"></canvas>
+          </div>
+        </article>
+
+        <!-- Chart 2A & Chart 2B: Scenario Comparison + Basic Operations C(n) vs Theoretical -->
+        <div class="grid grid-cols-1 gap-5">
+          <!-- Chart 2A: Best vs Average vs Worst Running Time -->
+          <article class="surface-card p-5">
+            <div class="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-[#E2E8F0]">
+              <div>
+                <h2 class="text-[15.5px] font-semibold text-[#0F172A] heading-tight">
+                  Kurva Running Time Skenario: Best vs Average vs Worst Case
+                </h2>
+                <p id="chart2ASubtitle" class="text-[12.5px] text-[#64748B] mt-0.5">
+                  Konsistensi kompleksitas waktu Θ(n log n) di seluruh distribusi urutan data
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="inline-seg" id="chart2AVariantSeg">
+                  <button type="button" data-val="iterative" class="active">Iteratif</button>
+                  <button type="button" data-val="recursive">Rekursif</button>
+                </div>
+                <div class="inline-seg" id="chart2AScaleSeg">
+                  <button type="button" data-val="linear" class="active">Skala Linear</button>
+                  <button type="button" data-val="logarithmic">Skala Logaritmik</button>
+                </div>
+                <button type="button" id="btnExportChart2A" class="btn-outline">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" y1="15" x2="12" y2="3" />
+                  </svg>
+                  <span>Unduh PNG (HD)</span>
+                </button>
+              </div>
+            </div>
+            <div class="relative h-[320px] w-full pt-3">
+              <canvas id="canvasScenarioTime"></canvas>
+            </div>
+          </article>
+
+          <!-- Chart 2B: Basic Operation C(n) Empirical vs Theoretical Bounds -->
+          <article class="surface-card p-5">
+            <div class="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-[#E2E8F0]">
+              <div>
+                <h2 class="text-[15.5px] font-semibold text-[#0F172A] heading-tight">
+                  Jumlah Operasi Dasar C(n) Empiris vs Kurva Teoritis
+                </h2>
+                <p id="chart2BSubtitle" class="text-[12.5px] text-[#64748B] mt-0.5">
+                  Verifikasi perbandingan kunci terhadap batas atas n log₂ n − n + 1 dan batas bawah ½ n log₂ n
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="inline-seg" id="chart2BVariantSeg">
+                  <button type="button" data-val="recursive" class="active">Rekursif (Top-Down)</button>
+                  <button type="button" data-val="iterative">Iteratif (Bottom-Up)</button>
+                </div>
+                <div class="inline-seg" id="chart2BScaleSeg">
+                  <button type="button" data-val="linear" class="active">Skala Linear</button>
+                  <button type="button" data-val="logarithmic">Skala Logaritmik</button>
+                </div>
+                <button type="button" id="btnExportChart2B" class="btn-outline">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" y1="15" x2="12" y2="3" />
+                  </svg>
+                  <span>Unduh PNG (HD)</span>
+                </button>
+              </div>
+            </div>
+            <div class="relative h-[330px] w-full pt-3">
+              <canvas id="canvasCnTheory"></canvas>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- TAB 2: TABEL PERBANDINGAN -->
+      <div id="tabPanel-table" class="surface-card hidden">
+        <div class="p-5 border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-[15.5px] font-semibold text-[#0F172A] heading-tight">
+              Tabel Perbandingan Empiris & Operasi Dasar C(n)
+            </h2>
+            <p class="text-[12.5px] text-[#64748B] mt-0.5">
+              Seluruh metrik waktu diukur tanpa counter; nilai C(n) diperoleh dari pass instrumentasi terpisah
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-seg" id="tableScenarioFilter">
+              <button type="button" data-val="all" class="active">Semua</button>
+              <button type="button" data-val="best">Best</button>
+              <button type="button" data-val="average">Average</button>
+              <button type="button" data-val="worst">Worst</button>
+            </div>
+            <button type="button" id="btnExportCSV" class="btn-outline">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+              </svg>
+              <span>Export CSV</span>
+            </button>
+            <button type="button" id="btnExportJSON" class="btn-outline">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span>Export JSON</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="text-right">Input (n)</th>
+                <th class="text-left">Skenario</th>
+                <th class="text-right">Waktu Iteratif (µs / ms)</th>
+                <th class="text-right">Waktu Rekursif (µs / ms)</th>
+                <th class="text-right">Speedup</th>
+                <th class="text-right">C(n) Iteratif</th>
+                <th class="text-right">C(n) Rekursif</th>
+                <th class="text-right">Teoritis C(n)</th>
+                <th class="text-center">Validasi</th>
+              </tr>
+            </thead>
+            <tbody id="comparisonTableBody">
+              <tr>
+                <td colspan="9" class="text-center text-[#64748B] py-10">
+                  Belum ada data eksperimen. Klik "Jalankan Eksperimen" pada panel kiri.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 3: PREVIEW HASIL SORT -->
+      <div id="tabPanel-preview" class="space-y-5 hidden">
+        <div class="surface-card p-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-[15.5px] font-semibold text-[#0F172A] heading-tight">
+              Preview Hasil Pengurutan Paket Amazon Delivery
+            </h2>
+            <p id="previewSubtitle" class="text-[12.5px] text-[#64748B] mt-0.5">
+              Menampilkan 10 pengiriman nilai terkecil dan 10 pengiriman nilai terbesar dari hasil pengurutan
+            </p>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <div class="inline-seg" id="previewSortToggle">
+              <button type="button" data-val="delivery_time" class="active">Delivery_Time (menit)</button>
+              <button type="button" data-val="distance_km">Distance_km (km)</button>
+            </div>
+            <span id="previewMatchBadge" class="badge-valid mono-num">100% Stable Match</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+          <!-- Top 10 Ascending -->
+          <div class="surface-card overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-[#E2E8F0] flex items-center justify-between bg-[#F8FAFC]">
+              <h3 id="previewAscTitle" class="text-[13.5px] font-semibold text-[#0F172A]">
+                10 Pengiriman Tercepat (Ascending #1 – #10)
+              </h3>
+              <span class="micro-label">Minimum</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th class="text-right">Rank</th>
+                    <th class="text-left">Order_ID</th>
+                    <th class="text-left">Kategori</th>
+                    <th class="text-left">Area · Traffic</th>
+                    <th class="text-left">Kendaraan</th>
+                    <th class="text-right">Waktu (mnt)</th>
+                    <th class="text-right">Jarak (km)</th>
+                  </tr>
+                </thead>
+                <tbody id="previewAscBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Top 10 Descending (Slowest / Farthest) -->
+          <div class="surface-card overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-[#E2E8F0] flex items-center justify-between bg-[#F8FAFC]">
+              <h3 id="previewDescTitle" class="text-[13.5px] font-semibold text-[#0F172A]">
+                10 Pengiriman Terlama (Urutan Terakhir)
+              </h3>
+              <span class="micro-label">Maksimum</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th class="text-right">Rank</th>
+                    <th class="text-left">Order_ID</th>
+                    <th class="text-left">Kategori</th>
+                    <th class="text-left">Area · Traffic</th>
+                    <th class="text-left">Kendaraan</th>
+                    <th class="text-right">Waktu (mnt)</th>
+                    <th class="text-right">Jarak (km)</th>
+                  </tr>
+                </thead>
+                <tbody id="previewDescBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: PSEUDOCODE & KOMPLEKSITAS -->
+      <div id="tabPanel-code" class="space-y-5 hidden">
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+          <!-- Iterative Code Card -->
+          <div class="surface-card overflow-hidden border-t-2 border-t-[#1E40AF]">
+            <div class="px-5 py-3.5 border-b border-[#E2E8F0] flex items-center justify-between">
+              <div>
+                <h3 class="text-[14px] font-semibold text-[#0F172A]">
+                  Merge Sort Iteratif (Bottom-Up)
+                </h3>
+                <p class="text-[11.5px] text-[#64748B]">
+                  Ekspansi lebar subarray width = 1, 2, 4, 8, ... tanpa rekursi
+                </p>
+              </div>
+              <span class="badge-neutral mono-num">Stack: Θ(1)</span>
+            </div>
+            <div class="overflow-x-auto py-2">
+              <table class="code-table mono-num" id="codeIterativeTable"></table>
+            </div>
+          </div>
+
+          <!-- Recursive Code Card -->
+          <div class="surface-card overflow-hidden border-t-2 border-t-[#C2410C]">
+            <div class="px-5 py-3.5 border-b border-[#E2E8F0] flex items-center justify-between">
+              <div>
+                <h3 class="text-[14px] font-semibold text-[#0F172A]">
+                  Merge Sort Rekursif (Top-Down)
+                </h3>
+                <p class="text-[11.5px] text-[#64748B]">
+                  Divide-and-Conquer membagi rentang [left..mid] dan [mid+1..right]
+                </p>
+              </div>
+              <span class="badge-neutral mono-num">Stack: Θ(log n)</span>
+            </div>
+            <div class="overflow-x-auto py-2">
+              <table class="code-table mono-num" id="codeRecursiveTable"></table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Shared Merge Procedure & Formal Complexity Matrix -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+          <div class="surface-card overflow-hidden xl:col-span-6">
+            <div class="px-5 py-3.5 border-b border-[#E2E8F0] flex items-center justify-between">
+              <div>
+                <h3 class="text-[14px] font-semibold text-[#0F172A]">
+                  Prosedur Penggabungan Setara — merge(arr, aux, left, mid, right)
+                </h3>
+                <p class="text-[11.5px] text-[#64748B]">
+                  Baris berlatar biru menandai Operasi Dasar C(n) dan penjaga sifat Stable Sort
+                </p>
+              </div>
+            </div>
+            <div class="overflow-x-auto py-2">
+              <table class="code-table mono-num" id="codeMergeTable"></table>
+            </div>
+          </div>
+
+          <div class="surface-card overflow-hidden xl:col-span-6">
+            <div class="px-5 py-3.5 border-b border-[#E2E8F0]">
+              <h3 class="text-[14px] font-semibold text-[#0F172A]">
+                Matriks Analisis Kompleksitas Teoritis
+              </h3>
+              <p class="text-[11.5px] text-[#64748B]">
+                Relasi rekurensi T(n) = 2T(n/2) + Θ(n) berdasarkan Master Theorem Kasus 2
+              </p>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th class="text-left">Aspek Analisis</th>
+                    <th class="text-left">Iteratif (Bottom-Up)</th>
+                    <th class="text-left">Rekursif (Top-Down)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="font-medium text-[#0F172A]">Operasi Dasar</td>
+                    <td colspan="2" class="mono-num text-[#475569]">key(aux[i]) &lt;= key(aux[j])</td>
+                  </tr>
+                  <tr>
+                    <td class="font-medium text-[#0F172A]">Best Case C(n)</td>
+                    <td class="mono-num">½ n log₂ n ∈ Θ(n log n)</td>
+                    <td class="mono-num">½ n log₂ n ∈ Θ(n log n)</td>
+                  </tr>
+                  <tr>
+                    <td class="font-medium text-[#0F172A]">Average Case C(n)</td>
+                    <td class="mono-num">≈ n log₂ n − 1.26n ∈ Θ(n log n)</td>
+                    <td class="mono-num">≈ n log₂ n − 1.26n ∈ Θ(n log n)</td>
+                  </tr>
+                  <tr>
+                    <td class="font-medium text-[#0F172A]">Worst Case C(n)</td>
+                    <td class="mono-num">n log₂ n − n + 1 ∈ Θ(n log n)</td>
+                    <td class="mono-num">n log₂ n − n + 1 ∈ Θ(n log n)</td>
+                  </tr>
+                  <tr>
+                    <td class="font-medium text-[#0F172A]">Ruang Buffer Bantu</td>
+                    <td class="mono-num">O(n) — 1x alokasi aux</td>
+                    <td class="mono-num">O(n) — 1x alokasi aux</td>
+                  </tr>
+                  <tr>
+                    <td class="font-medium text-[#0F172A]">Ruang Call Stack</td>
+                    <td class="mono-num text-[#15803D] font-medium">Θ(1) — depth konstan 1</td>
+                    <td class="mono-num">Θ(log n) — ⌈log₂ n⌉ + 1</td>
+                  </tr>
+                  <tr>
+                    <td class="font-medium text-[#0F172A]">Kestabilan Urutan</td>
+                    <td>Stable Sort</td>
+                    <td>Stable Sort</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Team & Academic Info Modal -->
+  <div id="teamModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="teamModalTitle">
+    <div class="surface-card w-full max-w-[520px] p-6">
+      <div class="flex items-start justify-between pb-4 border-b border-[#E2E8F0]">
+        <div>
+          <span class="micro-label">Identitas Tugas Besar</span>
+          <h2 id="teamModalTitle" class="text-[17px] font-semibold text-[#0F172A] heading-tight mt-1">
+            Analisis Kompleksitas Algoritma
+          </h2>
+          <p class="text-[12.5px] text-[#64748B]">Semester Ganjil 2026/2027 · Kelas S1IF-13-05 · Dosen: MIH</p>
+        </div>
+        <button type="button" id="btnCloseModal" class="btn-outline px-2.5 py-1.5" aria-label="Tutup modal">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="py-4 space-y-4 text-[13px]">
+        <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-[6px] p-3.5 space-y-1.5">
+          <div class="micro-label">Studi Kasus & Dataset</div>
+          <p class="text-[#0F172A] font-medium">
+            Logistik & Pengiriman — Pengurutan Data Pengiriman Paket Amazon berdasarkan Waktu Pengiriman (<span class="mono-num">Delivery_Time</span>) dan Jarak Tempuh Haversine (<span class="mono-num">Distance_km</span>).
+          </p>
+          <p class="text-[12px] text-[#64748B]">
+            Sumber: Kaggle Amazon Delivery Dataset (<span class="mono-num">sujalsuthar/amazon-delivery-dataset</span>)
+          </p>
+        </div>
+
+        <div>
+          <div class="micro-label mb-2">Anggota Kelompok (S1IF-13-05)</div>
+          <div class="border border-[#E2E8F0] rounded-[6px] divide-y divide-[#E2E8F0]">
+            <div class="px-3.5 py-2.5 flex items-center justify-between">
+              <span class="font-medium text-[#0F172A]">1. Hilman Aniq Almunawa</span>
+              <span class="mono-num text-[12.5px] text-[#475569]">109082500027</span>
+            </div>
+            <div class="px-3.5 py-2.5 flex items-center justify-between">
+              <span class="font-medium text-[#0F172A]">2. Yusuf Hibatullah</span>
+              <span class="mono-num text-[12.5px] text-[#475569]">109082500164</span>
+            </div>
+            <div class="px-3.5 py-2.5 flex items-center justify-between">
+              <span class="font-medium text-[#0F172A]">3. Batara Raditya Wijaya</span>
+              <span class="mono-num text-[12.5px] text-[#475569]">109082500084</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-[#E2E8F0] flex items-center justify-between text-[12px] text-[#64748B]">
+        <span class="mono-num">Localhost Go Standard Library Server</span>
+        <button type="button" id="btnCloseModalFooter" class="btn-outline">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
