@@ -15,7 +15,6 @@ import (
 
 const MaxAllowedSize = 200000
 
-// PresetStandard and PresetPowerOfTwo define the two required input-size presets.
 var (
 	PresetStandard   = []int{10, 50, 100, 500, 1000, 2500, 5000, 10000, 20000, 40000}
 	PresetPowerOfTwo = []int{16, 64, 256, 1024, 2048, 4096, 8192, 16384, 32768}
@@ -47,14 +46,13 @@ type AlgoMetrics struct {
 	SortedValid   bool    `json:"sorted_valid"`
 }
 
-// PointResult represents one row in the comparison table for a specific (n, scenario) pair.
 type PointResult struct {
 	N                  int          `json:"n"`
 	Scenario           string       `json:"scenario"`
 	SortBy             string       `json:"sort_by"`
 	Iterative          *AlgoMetrics `json:"iterative,omitempty"`
 	Recursive          *AlgoMetrics `json:"recursive,omitempty"`
-	SpeedupRatio       float64      `json:"speedup_ratio"` // RecursiveAvgNs / IterativeAvgNs (>1 means Iterative is faster)
+	SpeedupRatio       float64      `json:"speedup_ratio"`
 	FasterVariant      string       `json:"faster_variant"`
 	TheoreticalCn      float64      `json:"theoretical_cn"`
 	TheoreticalBestCn  float64      `json:"theoretical_best_cn"`
@@ -63,13 +61,11 @@ type PointResult struct {
 	OutputMatch        bool         `json:"output_match"`
 }
 
-// RankedRecord holds a sorted delivery record with its 1-based rank for preview inspection.
 type RankedRecord struct {
 	Rank int `json:"rank"`
 	algorithm.DeliveryRecord
 }
 
-// PreviewData exposes the top 10 fastest/nearest and top 10 slowest/farthest records.
 type PreviewData struct {
 	SortBy      string         `json:"sort_by"`
 	TotalSorted int            `json:"total_sorted"`
@@ -78,22 +74,20 @@ type PreviewData struct {
 	TopDesc     []RankedRecord `json:"top_desc"`
 }
 
-// SummaryKPI aggregates high-level dashboard metrics across all executed points.
 type SummaryKPI struct {
-	AvgSpeedupRatio     float64 `json:"avg_speedup_ratio"`
-	MaxNTested          int     `json:"max_n_tested"`
-	FastestAtMaxNUs     float64 `json:"fastest_at_max_n_us"`
-	FastestAtMaxNMs     float64 `json:"fastest_at_max_n_ms"`
-	FastestAtMaxNLabel  string  `json:"fastest_at_max_n_label"`
-	AvgCnAccuracyPct    float64 `json:"avg_cn_accuracy_pct"`
-	AllOutputsMatch     bool    `json:"all_outputs_match"`
-	TotalPoints         int     `json:"total_points"`
-	MaxIterativeDepth   int     `json:"max_iterative_depth"`
-	MaxRecursiveDepth   int     `json:"max_recursive_depth"`
-	TotalDurationMs     float64 `json:"total_duration_ms"`
+	AvgSpeedupRatio    float64 `json:"avg_speedup_ratio"`
+	MaxNTested         int     `json:"max_n_tested"`
+	FastestAtMaxNUs    float64 `json:"fastest_at_max_n_us"`
+	FastestAtMaxNMs    float64 `json:"fastest_at_max_n_ms"`
+	FastestAtMaxNLabel string  `json:"fastest_at_max_n_label"`
+	AvgCnAccuracyPct   float64 `json:"avg_cn_accuracy_pct"`
+	AllOutputsMatch    bool    `json:"all_outputs_match"`
+	TotalPoints        int     `json:"total_points"`
+	MaxIterativeDepth  int     `json:"max_iterative_depth"`
+	MaxRecursiveDepth  int     `json:"max_recursive_depth"`
+	TotalDurationMs    float64 `json:"total_duration_ms"`
 }
 
-// Report represents a complete experiment execution payload.
 type Report struct {
 	GeneratedAt  string               `json:"generated_at"`
 	Config       Config               `json:"config"`
@@ -122,7 +116,6 @@ type ProgressEvent struct {
 	Point     PointResult `json:"point"`
 }
 
-// RepetitionsForSize implements the automatic anti-bias repetition schedule:
 // 30x for n <= 100, 15x for n <= 1000, and 7x for n > 1000.
 func RepetitionsForSize(n int) int {
 	if n <= 100 {
@@ -134,7 +127,6 @@ func RepetitionsForSize(n int) int {
 	return 7
 }
 
-// NormalizeConfig validates and normalizes incoming benchmark parameters.
 func NormalizeConfig(cfg Config, maxDatasetRows int) Config {
 	switch cfg.Algorithm {
 	case "iterative", "recursive", "both":
@@ -219,7 +211,6 @@ func TheoreticalWorst(n int) float64 {
 	return fn*math.Log2(fn) - fn + 1.0
 }
 
-// TheoreticalAverage computes the expected number of Merge Sort comparisons on a random permutation:
 // E(n) = E(ceil(n/2)) + E(floor(n/2)) + n - L/(R+1) - R/(L+1), asymptotically n*log2(n) - 1.2645*n.
 func TheoreticalAverage(n int) float64 {
 	memo := make(map[int]float64, 32)
@@ -625,7 +616,6 @@ func RunFullCLISuite(ds *dataset.Dataset, sortBy string) *Report {
 	return stdReport
 }
 
-// SaveReportJSON writes the benchmark report atomically to disk as formatted JSON.
 func SaveReportJSON(path string, report *Report) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
@@ -644,7 +634,6 @@ func SaveReportJSON(path string, report *Report) error {
 	return os.WriteFile(path, data, 0o644)
 }
 
-// LoadReportJSON loads an existing benchmark report from disk if available.
 func LoadReportJSON(path string) (*Report, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {

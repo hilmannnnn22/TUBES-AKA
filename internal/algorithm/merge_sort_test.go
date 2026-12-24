@@ -8,11 +8,10 @@ import (
 
 func makeSyntheticRecords(n int) []DeliveryRecord {
 	records := make([]DeliveryRecord, n)
-	// Deterministic LCG sequence with intentionally repeated values to test stability.
 	state := uint64(20262027)
 	for i := 0; i < n; i++ {
 		state = state*6364136223846793005 + 1442695040888963407
-		timeBucket := float64((state>>32)%25 + 10) // repeated delivery times in [10..34]
+		timeBucket := float64((state>>32)%25 + 10)
 		distVal := float64((state>>20)%5000) / 100.0
 		records[i] = DeliveryRecord{
 			OrderID:      fmt.Sprintf("ORD-%05d", i),
